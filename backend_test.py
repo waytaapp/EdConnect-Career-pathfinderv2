@@ -442,7 +442,60 @@ class CareerQuizTester:
                 self.log_test(f"APS Logic - {test_case['name']}", False, f"Expected {expected}, got {calculated}")
                 all_passed = False
         
-        self.log_test("APS Calculation Algorithm", all_passed, "Local algorithm validation complete")
+    def test_career_matching_logic(self):
+        """Test career matching algorithm logic"""
+        print("\n=== TESTING CAREER MATCHING LOGIC ===")
+        
+        # Test if the careers database has the expected structure
+        try:
+            response = requests.get(f"{BACKEND_URL}/careers/database", timeout=10)
+            if response.status_code == 200:
+                data = response.json()
+                careers_db = data.get('careers_database', {})
+                
+                # Validate database structure
+                required_sectors = ['STEM', 'Commerce', 'Arts & Humanities', 'Healthcare']
+                sectors_found = all(sector in careers_db for sector in required_sectors)
+                
+                # Check if careers have required fields
+                sample_career = None
+                for sector in careers_db.values():
+                    for category in sector.values():
+                        for career_name, career_info in category.items():
+                            sample_career = career_info
+                            break
+                        if sample_career:
+                            break
+                    if sample_career:
+                        break
+                
+                required_fields = ['description', 'subjects_required', 'min_aps', 'avg_marks_required', 'universities']
+                fields_valid = all(field in sample_career for field in required_fields) if sample_career else False
+                
+                self.log_test("Career Database Structure", sectors_found and fields_valid, 
+                            f"Sectors: {'✓' if sectors_found else '✗'}, Fields: {'✓' if fields_valid else '✗'}")
+                
+                # Test specific career requirements
+                stem_careers = careers_db.get('STEM', {})
+                engineering = stem_careers.get('Engineering', {})
+                civil_eng = engineering.get('Civil Engineer', {})
+                
+                if civil_eng:
+                    has_math_req = 'Mathematics' in civil_eng.get('subjects_required', [])
+                    has_physics_req = 'Physical Sciences' in civil_eng.get('subjects_required', [])
+                    min_aps_reasonable = civil_eng.get('min_aps', 0) >= 30
+                    
+                    self.log_test("Civil Engineering Requirements", 
+                                has_math_req and has_physics_req and min_aps_reasonable,
+                                f"Math: {'✓' if has_math_req else '✗'}, Physics: {'✓' if has_physics_req else '✗'}, APS: {civil_eng.get('min_aps', 0)}")
+                else:
+                    self.log_test("Civil Engineering Requirements", False, "Civil Engineer career not found")
+                    
+            else:
+                self.log_test("Career Database Structure", False, f"Failed to retrieve database: {response.status_code}")
+                
+        except Exception as e:
+            self.log_test("Career Database Structure", False, f"Error: {str(e)}")
             
     def run_all_tests(self):
         """Run all backend tests"""
