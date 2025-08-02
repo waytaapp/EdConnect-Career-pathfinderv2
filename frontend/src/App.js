@@ -755,16 +755,25 @@ const CareerResults = ({ results, onBackToQuiz }) => {
 
 const Dashboard = () => {
   const { user, sessionToken } = useAuth();
-  const [showQuiz, setShowQuiz] = useState(true);
+  const [currentView, setCurrentView] = useState('home'); // 'home', 'quiz', 'results', 'history'
   const [quizResults, setQuizResults] = useState(null);
 
   const handleQuizResults = (results) => {
     setQuizResults(results);
-    setShowQuiz(false);
+    setCurrentView('results');
   };
 
   const handleBackToQuiz = () => {
-    setShowQuiz(true);
+    setCurrentView('quiz');
+    setQuizResults(null);
+  };
+
+  const handleViewHistory = () => {
+    setCurrentView('history');
+  };
+
+  const handleBackToDashboard = () => {
+    setCurrentView('home');
     setQuizResults(null);
   };
 
@@ -772,30 +781,106 @@ const Dashboard = () => {
     return <WelcomeSection />;
   }
 
+  const renderView = () => {
+    switch (currentView) {
+      case 'quiz':
+        return (
+          <div className="space-y-8">
+            <div className="text-center">
+              <h2 className="text-3xl font-bold text-gray-800 mb-4">
+                Career Matching Quiz
+              </h2>
+              <p className="text-lg text-gray-600">
+                Answer a few questions to discover your ideal career path
+              </p>
+            </div>
+            <CareerQuiz onResults={handleQuizResults} />
+          </div>
+        );
+      case 'results':
+        return (
+          <div className="space-y-8">
+            <div className="text-center">
+              <h2 className="text-3xl font-bold text-gray-800 mb-4">
+                Your Career Match Results
+              </h2>
+            </div>
+            <CareerResults results={quizResults} onBackToQuiz={handleBackToQuiz} />
+          </div>
+        );
+      case 'history':
+        return <QuizHistoryPage onBackToDashboard={handleBackToDashboard} />;
+      default:
+        return (
+          <div className="space-y-8">
+            {/* Dashboard Home */}
+            <div className="text-center">
+              <h2 className="text-3xl font-bold text-gray-800 mb-4">
+                Welcome back, {user.name}! 🎓
+              </h2>
+              <p className="text-lg text-gray-600 mb-8">
+                Ready to explore your career possibilities?
+              </p>
+            </div>
+
+            {/* Action Cards */}
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-8 rounded-xl shadow-lg card-hover cursor-pointer"
+                   onClick={() => setCurrentView('quiz')}>
+                <div className="text-4xl mb-4">🎯</div>
+                <h3 className="text-xl font-semibold mb-2">Take Career Quiz</h3>
+                <p className="text-blue-100">Discover your perfect career match based on your subjects and interests</p>
+                <div className="mt-4 text-sm bg-white/20 px-3 py-1 rounded-full inline-block">
+                  Start Quiz →
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white p-8 rounded-xl shadow-lg card-hover cursor-pointer"
+                   onClick={handleViewHistory}>
+                <div className="text-4xl mb-4">📊</div>
+                <h3 className="text-xl font-semibold mb-2">View Quiz History</h3>
+                <p className="text-purple-100">Review your past quiz results and track your career exploration journey</p>
+                <div className="mt-4 text-sm bg-white/20 px-3 py-1 rounded-full inline-block">
+                  View History →
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-green-500 to-green-600 text-white p-8 rounded-xl shadow-lg card-hover">
+                <div className="text-4xl mb-4">🏛️</div>
+                <h3 className="text-xl font-semibold mb-2">University Guide</h3>
+                <p className="text-green-100">Explore South African universities and their admission requirements</p>
+                <div className="mt-4 text-sm bg-white/20 px-3 py-1 rounded-full inline-block">
+                  Coming Soon
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Stats */}
+            <div className="bg-white p-6 rounded-xl shadow-lg">
+              <h3 className="text-xl font-semibold mb-4 text-gray-800">🚀 Your Journey So Far</h3>
+              <div className="grid md:grid-cols-3 gap-6 text-center">
+                <div>
+                  <div className="text-2xl font-bold text-blue-600">Ready</div>
+                  <div className="text-sm text-gray-600">To Start Quiz</div>
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-green-600">13+</div>
+                  <div className="text-sm text-gray-600">Career Options</div>
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-purple-600">5+</div>
+                  <div className="text-sm text-gray-600">Top Universities</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      {showQuiz ? (
-        <div className="space-y-8">
-          <div className="text-center">
-            <h2 className="text-3xl font-bold text-gray-800 mb-4">
-              Career Matching Quiz
-            </h2>
-            <p className="text-lg text-gray-600">
-              Answer a few questions to discover your ideal career path
-            </p>
-          </div>
-          <CareerQuiz onResults={handleQuizResults} />
-        </div>
-      ) : (
-        <div className="space-y-8">
-          <div className="text-center">
-            <h2 className="text-3xl font-bold text-gray-800 mb-4">
-              Your Career Match Results
-            </h2>
-          </div>
-          <CareerResults results={quizResults} onBackToQuiz={handleBackToQuiz} />
-        </div>
-      )}
+      {renderView()}
     </div>
   );
 };
