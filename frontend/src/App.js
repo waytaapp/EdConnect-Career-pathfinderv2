@@ -741,7 +741,7 @@ const CareerResults = ({ results, onBackToQuiz }) => {
         <div className="text-gray-700 whitespace-pre-line">{results.ai_recommendations}</div>
       </div>
 
-      <div className="text-center">
+      <div className="text-center mt-8 space-x-4">
         <button
           onClick={onBackToQuiz}
           className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
