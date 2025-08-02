@@ -382,6 +382,256 @@ const CareerQuiz = ({ onResults }) => {
   );
 };
 
+// Quiz History & Marks Review Page
+const QuizHistoryPage = ({ onBackToDashboard }) => {
+  const { sessionToken } = useAuth();
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedResult, setSelectedResult] = useState(null);
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
+
+  const loadHistory = async () => {
+    try {
+      const response = await axios.get(`${API}/quiz/history`, {
+        headers: { 'X-Session-Token': sessionToken }
+      });
+      if (response.data.success) {
+        setHistory(response.data.quiz_history);
+      }
+    } catch (error) {
+      console.error('Failed to load history:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('en-ZA', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (selectedResult) {
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <h2 className="text-3xl font-bold text-gray-800">Quiz Result Details</h2>
+          <div className="space-x-4">
+            <button
+              onClick={() => setSelectedResult(null)}
+              className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600"
+            >
+              Back to History
+            </button>
+            <button
+              onClick={onBackToDashboard}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            >
+              Back to Dashboard
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-xl shadow-lg">
+          <div className="mb-6">
+            <h3 className="text-xl font-semibold mb-2">Quiz Taken: {formatDate(selectedResult.created_at)}</h3>
+            <div className="text-3xl font-bold text-green-600">APS Score: {selectedResult.aps_calculated}</div>
+          </div>
+
+          {/* Subject Marks Display */}
+          <div className="mb-8">
+            <h4 className="text-lg font-semibold mb-4">📚 Your Subject Marks</h4>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {selectedResult.quiz_data.subjects.map((subject, index) => (
+                <div key={index} className="bg-gray-50 p-4 rounded-lg border">
+                  <div className="font-semibold text-gray-800">{subject.subject}</div>
+                  <div className="text-2xl font-bold text-blue-600 mt-1">{subject.mark}%</div>
+                  <div className="text-sm text-gray-600">{subject.level}</div>
+                  <div className="mt-2">
+                    <span className={`px-2 py-1 rounded-full text-xs ${
+                      subject.mark >= 80 ? 'bg-green-100 text-green-800' :
+                      subject.mark >= 70 ? 'bg-blue-100 text-blue-800' :
+                      subject.mark >= 60 ? 'bg-yellow-100 text-yellow-800' :
+                      subject.mark >= 50 ? 'bg-orange-100 text-orange-800' :
+                      'bg-red-100 text-red-800'
+                    }`}>
+                      {subject.mark >= 80 ? '7 APS Points' :
+                       subject.mark >= 70 ? '6 APS Points' :
+                       subject.mark >= 60 ? '5 APS Points' :
+                       subject.mark >= 50 ? '4 APS Points' :
+                       subject.mark >= 40 ? '3 APS Points' :
+                       subject.mark >= 30 ? '2 APS Points' : '1 APS Point'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Interests & Preferences */}
+          <div className="grid md:grid-cols-2 gap-6 mb-8">
+            <div>
+              <h4 className="text-lg font-semibold mb-4">🎯 Your Interests</h4>
+              <div className="flex flex-wrap gap-2">
+                {selectedResult.quiz_data.interests.map((interest, index) => (
+                  <span key={index} className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm">
+                    {interest}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h4 className="text-lg font-semibold mb-4">⚙️ Your Preferences</h4>
+              <div className="space-y-2 text-sm">
+                {selectedResult.quiz_data.career_aspirations && (
+                  <div><strong>Career Goals:</strong> {selectedResult.quiz_data.career_aspirations}</div>
+                )}
+                {selectedResult.quiz_data.learning_style && (
+                  <div><strong>Learning Style:</strong> {selectedResult.quiz_data.learning_style}</div>
+                )}
+                {selectedResult.quiz_data.preferred_study_location && (
+                  <div><strong>Study Location:</strong> {selectedResult.quiz_data.preferred_study_location}</div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Career Matches */}
+          <div className="mb-8">
+            <h4 className="text-lg font-semibold mb-4">🏆 Your Career Matches</h4>
+            <div className="space-y-4">
+              {selectedResult.career_matches.slice(0, 5).map((match, index) => (
+                <div key={index} className="bg-gray-50 p-4 rounded-lg border-l-4 border-blue-500">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h5 className="font-semibold text-gray-800">{match.career_name}</h5>
+                      <p className="text-sm text-gray-600">{match.sector} • {match.category}</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xl font-bold text-green-600">{Math.round(match.match_score)}%</div>
+                      <div className="text-xs text-gray-500">Match</div>
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-700 mt-2">{match.description}</p>
+                  <div className="mt-2 text-xs">
+                    <span className={`px-2 py-1 rounded-full ${
+                      match.meets_aps ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}>
+                      APS: {match.aps_score} {match.meets_aps ? '✅' : '❌'}
+                    </span>
+                    <span className="ml-2 text-gray-600">
+                      Universities: {match.universities.join(', ')}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* AI Recommendations */}
+          <div className="bg-purple-50 p-6 rounded-xl border border-purple-200">
+            <h4 className="text-lg font-semibold mb-4 text-purple-800">🤖 AI Recommendations</h4>
+            <div className="text-gray-700 whitespace-pre-line text-sm">
+              {selectedResult.ai_recommendations}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-3xl font-bold text-gray-800">Your Quiz History</h2>
+        <button
+          onClick={onBackToDashboard}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+        >
+          Back to Dashboard
+        </button>
+      </div>
+
+      {history.length === 0 ? (
+        <div className="text-center py-16 bg-gray-50 rounded-xl">
+          <div className="text-6xl mb-4">📝</div>
+          <h3 className="text-xl font-semibold text-gray-800 mb-2">No Quiz History Yet</h3>
+          <p className="text-gray-600">Take your first career matching quiz to see your results here.</p>
+        </div>
+      ) : (
+        <div className="grid gap-6">
+          {history.map((result, index) => (
+            <div key={result.id} className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow card-hover">
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h3 className="text-xl font-semibold text-gray-800">
+                    Quiz #{history.length - index}
+                  </h3>
+                  <p className="text-gray-600">{formatDate(result.created_at)}</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-2xl font-bold text-green-600">APS: {result.aps_calculated}</div>
+                  <div className="text-sm text-gray-500">{result.career_matches.length} matches found</div>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <h4 className="font-semibold text-gray-700 mb-2">Subjects Taken:</h4>
+                  <div className="flex flex-wrap gap-1">
+                    {result.quiz_data.subjects.slice(0, 4).map((subject, idx) => (
+                      <span key={idx} className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                        {subject.subject}: {subject.mark}%
+                      </span>
+                    ))}
+                    {result.quiz_data.subjects.length > 4 && (
+                      <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                        +{result.quiz_data.subjects.length - 4} more
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-semibold text-gray-700 mb-2">Top Career Matches:</h4>
+                  <div className="space-y-1">
+                    {result.career_matches.slice(0, 3).map((match, idx) => (
+                      <div key={idx} className="text-sm text-gray-600">
+                        {idx + 1}. {match.career_name} ({Math.round(match.match_score)}%)
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setSelectedResult(result)}
+                className="w-full mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                View Full Details & Marks
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const CareerResults = ({ results, onBackToQuiz }) => {
   const { sessionToken } = useAuth();
   const [history, setHistory] = useState([]);
